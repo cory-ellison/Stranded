@@ -6,8 +6,47 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/MenuScene.unity
+    guid: 47c08f158013f77ae9de2812b8b0e377
+  - enabled: 1
+    path: Assets/Scenes/Level 1.unity
+    guid: 80ee21deac0840a80bd5a2b04ad3c04a
+  - enabled: 1
+    path: Assets/Scenes/Level 2.unity
+    guid: 4a55419d098baf25e8bd6d8b55adfe9f
+  - enabled: 1
+    path: Assets/Scenes/Level 3.unity
+    guid: 4fa27b4b5b225570eb70721b2c024d93
+  - enabled: 1
+    path: Assets/Scenes/Level 4.unity
+    guid: fa8ac57e8125af776b59744073441007
+  - enabled: 1
+    path: Assets/Scenes/Level 5.unity
+    guid: efa705c111f2f17daa40f7cd3f70e0a0
+  - enabled: 1
+    path: Assets/Scenes/Level 6.unity
+    guid: 04d7ff851791f85d294ea886b130dcdc
+  - enabled: 1
+    path: Assets/Scenes/Level 7.unity
+    guid: 20f6a91e445ba572cb6c45a3918e4dd2
+  - enabled: 1
+    path: Assets/Scenes/Level 8.unity
+    guid: 1f43151b57775ce8386b72acb799c18b
+  - enabled: 1
+    path: Assets/Scenes/Level 9.unity
+    guid: 46111bcbaa333f8a990ec4c846da9739
+  - enabled: 1
+    path: Assets/Scenes/Level 10.unity
+    guid: 6c6f34acdcc63fb539bb15762a0220e5
+  - enabled: 1
+    path: Assets/Scenes/Credits.unity
+    guid: 626530d0bbcd62aca81d1ade2f46d142
+  - enabled: 1
     path: Assets/Scenes/GameScene.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
+  - enabled: 1
+    path: Assets/Scenes/Instructions.unity
+    guid: cb87df936ab00ee9bbc7b073827348b7
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0

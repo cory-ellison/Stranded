@@ -103,9 +103,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   speed: 10
   raycastDistance: 0.5
-  explosionRadius: 3
-  explosionForce: 10
+  explosionRadius: 4
+  explosionForce: 8
   explosionPrefab: {fileID: 1726556120537074560, guid: dfa47949899390230ad9799333632abb, type: 3}
+  crateExplosionPrefab: {fileID: 8227064361974698362, guid: ae0424c9b13e014acacc1448f26a8c48, type: 3}
+  audioClip: {fileID: 8300000, guid: 3083ef5b3805eb27e81503248f308785, type: 3}
 --- !u!1 &6768495151138629417
 GameObject:
   m_ObjectHideFlags: 0

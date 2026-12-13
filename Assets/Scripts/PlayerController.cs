@@ -1,45 +1,52 @@
+using System.Collections;
 using TMPro;
 using Unity.Mathematics;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public class PlayerController : MonoBehaviour
 {
     public float speed;
-    public float recoilStrength;
-    public float rayCastDistance;
+    public Vector2 recoilStrength;
+    public float raycastDistance;
     public float boostStrengthBase;
     public float boostStrengthIncrease;
     public float maxAmmo;
     private float ammo;
     public float reloadTime;
     private float timeTillReloaded;
+    private float flameTimeLeft;
+    private float boostCooldown;
 
 
     private ParticleSystem jetpackFlame;
+    private ParticleSystem smokePuff;
     private GameObject cannon;
     public GameObject rocket;
     private TextMeshProUGUI ammoText;
 
     private GameManager gameManager;
     private Rigidbody2D rb;
-    private SpriteRenderer spriteRenderer;
+    private Animator animator;
+    private SpriteRenderer cannonRenderer;
     private Keyboard keyboard;
     private Mouse mouse;
     public LayerMask groundMask;
     public Sprite[] cannonSprites;
-    public InputAction moveAction;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         gameManager = GameObject.Find("GameManager").GetComponent<GameManager>();
         jetpackFlame = GameObject.Find("Jetpack Flame").GetComponent<ParticleSystem>();
+        smokePuff = GameObject.Find("Smoke Puff").GetComponent<ParticleSystem>();
         ammoText = GameObject.Find("Ammo text").GetComponent<TextMeshProUGUI>();
         cannon = GameObject.Find("Cannon");
+        cannonRenderer = cannon.GetComponent<SpriteRenderer>();
         rb = GetComponent<Rigidbody2D>();
-        spriteRenderer = GetComponent<SpriteRenderer>();
-        moveAction.Enable();
+        animator = GetComponent<Animator>();
+        animator.speed = 1f;
     }
 
     // Update is called once per frame
@@ -47,19 +54,46 @@ public class PlayerController : MonoBehaviour
     {
         keyboard = Keyboard.current;
         mouse = Mouse.current;
-        float moveInput = moveAction.ReadValue<float>();
 
-        bool isGrounded = Physics2D.Raycast(transform.position, Vector2.down, rayCastDistance, groundMask);
+        Vector3 center = new Vector3(GetComponent<CircleCollider2D>().offset.x, GetComponent<CircleCollider2D>().offset.y);
+        bool isGrounded = Physics2D.Raycast(transform.position + center, Vector2.down, raycastDistance, groundMask);
 
-        ammoText.text = ammo.ToString();
-
-        if (timeTillReloaded > 0 && ammo > 0)
+        if (isGrounded)
         {
-            cannon.GetComponent<SpriteRenderer>().sprite = cannonSprites[(int)(4f - timeTillReloaded / reloadTime * 4f)];
-            timeTillReloaded -= Time.deltaTime;
+            animator.speed = gameManager.miniGameIsRunning ? 0.1f : 1f;
+            ammoText.text = "0";
+            cannonRenderer.sprite = cannonSprites[0];
+        }
+        else
+        {
+            animator.speed = 0f;
+            ammoText.text = ammo.ToString();
+            if (timeTillReloaded > 0 && ammo > 0)
+            {
+                cannonRenderer.sprite = cannonSprites[(int)(4f - timeTillReloaded / reloadTime * 4f)];
+                timeTillReloaded -= Time.deltaTime;
+            }
+            else if (ammo > 0)
+            {
+                cannonRenderer.sprite = cannonSprites[3];
+            }
         }
 
-        if (!gameManager.miniGameIsRunning)
+        if (flameTimeLeft > 0)
+        {
+            flameTimeLeft -= Time.deltaTime;
+            if (flameTimeLeft <= 0)
+            {
+                jetpackFlame.Stop();
+            }
+        }
+
+        if (boostCooldown > 0)
+        {
+            boostCooldown -= Time.deltaTime;
+        }
+
+        if (!gameManager.miniGameIsRunning && !gameManager.starsScreen)
         {
             Vector2 vectorToMouse = (Camera.main.ScreenToWorldPoint(mouse.position.ReadValue()) - transform.position).normalized;
             float angleToMouse = math.atan2(vectorToMouse.y, vectorToMouse.x) * math.TODEGREES;
@@ -67,31 +101,20 @@ public class PlayerController : MonoBehaviour
 
             if (angleToMouse < 270 && angleToMouse > 90)
             {
-                cannon.GetComponent<SpriteRenderer>().flipY = true;
+                cannonRenderer.flipY = true;
             }
             else
             {
-                cannon.GetComponent<SpriteRenderer>().flipY = false;
+                cannonRenderer.flipY = false;
             }
 
             if (isGrounded)
             {
-                if (keyboard.spaceKey.wasPressedThisFrame)
+                rb.linearVelocityX = 0f;
+
+                if (keyboard.spaceKey.wasPressedThisFrame && boostCooldown <= 0)
                 {
                     gameManager.StartMiniGame();
-                }
-                
-                transform.Translate(Vector2.right * Time.deltaTime * moveInput * speed);
-
-                if (moveInput > 0)
-                {
-                    spriteRenderer.flipX = false;
-                    jetpackFlame.transform.localPosition = new Vector2(-0.43f, -0.22f);
-                }
-                else if (moveInput < 0)
-                {
-                    spriteRenderer.flipX = true;
-                    jetpackFlame.transform.localPosition = new Vector2(0.43f, -0.22f);
                 }
             }
             else
@@ -100,36 +123,51 @@ public class PlayerController : MonoBehaviour
                 {
                     ammo--;
                     timeTillReloaded = reloadTime;
-                    cannon.GetComponent<SpriteRenderer>().sprite = cannonSprites[0];
-                    Instantiate(rocket, transform.position + new Vector3 (vectorToMouse.x, vectorToMouse.y) * 2, cannon.transform.rotation);
-                    rb.linearVelocity -= vectorToMouse * recoilStrength;
+                    cannonRenderer.sprite = cannonSprites[0];
+                    Instantiate(rocket, transform.position + new Vector3(vectorToMouse.x, vectorToMouse.y) * 2 + Vector3.back * 1.5f, cannon.transform.rotation);
+                    rb.linearVelocityX = -vectorToMouse.x * recoilStrength.x;
+                    if (vectorToMouse.y < 0)
+                    {
+                        rb.linearVelocityY = math.max(-vectorToMouse.y * recoilStrength.y, rb.linearVelocityY);
+                    }
                 }
-            }
-
-            if (rb.linearVelocityY > 0.3f)
-            {
-                jetpackFlame.Play();
-            }
-            else
-            {
-                jetpackFlame.Stop();
             }
         }
     }
 
     public void Boost(int boostLevel)
     {
-        rb.linearVelocity = Vector2.up * (boostStrengthBase + boostLevel * boostStrengthIncrease);
-        cannon.GetComponent<SpriteRenderer>().sprite = cannonSprites[3];
+        gameManager.timesBoosted ++;
+        
+        if (boostLevel == 0)
+        {
+            smokePuff.Play();
+            boostCooldown = 2f;
+            return;
+        }
+
+        rb.linearVelocity = ((boostLevel == 11) ? 1.3f : 1f) * Vector2.up * (boostStrengthBase + boostLevel * boostStrengthIncrease);
+        cannonRenderer.sprite = cannonSprites[3];
         timeTillReloaded = 0;
+        jetpackFlame.Play();
+        flameTimeLeft = -(boostStrengthBase + boostLevel * boostStrengthIncrease) / (rb.gravityScale * Physics2D.gravity.y) / 2;
 
         if (boostLevel == 11)
         {
-            ammo = math.INFINITY;
+            ammo = 11;
         }
         else
         {
             ammo = maxAmmo;
         }
+    }
+
+    public void Reset()
+    {
+        cannonRenderer.sprite = cannonSprites[0];
+        transform.position = new Vector3 (-5, 15);
+        rb.linearVelocity = Vector2.zero;
+        ammo = 0;
+        jetpackFlame.Stop();
     }
 }

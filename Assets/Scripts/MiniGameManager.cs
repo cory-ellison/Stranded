@@ -11,18 +11,17 @@ public class MiniGameManager : MonoBehaviour
     public int boostLevel;
     private float targetZoneRotation;
     private float pointerRotation = 90;
+    private float frameWhenMiniGameStarted;
 
+    private AudioSource audioSource;
     public Material material;
-
-    private Keyboard keyBoard;
-    private Mouse mouse;
 
     private GameManager gameManager;
 
     private RectTransform pointerTransform;
     private RectTransform targetZoneTransform;
-
     private TextMeshProUGUI boostLevelText;
+    public AudioClip[] tones;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -30,6 +29,8 @@ public class MiniGameManager : MonoBehaviour
         pointerTransform = GameObject.Find("Pointer").GetComponent<RectTransform>();
         targetZoneTransform = GameObject.Find("Target zone").GetComponent<RectTransform>();
         boostLevelText = GameObject.Find("Boost level text").GetComponent<TextMeshProUGUI>();
+        audioSource = GetComponent<AudioSource>();
+        material.color = Color.clear;
     }
 
     // Update is called once per frame
@@ -37,21 +38,28 @@ public class MiniGameManager : MonoBehaviour
     {
         if (gameManager.miniGameIsRunning)
         {
-            keyBoard = Keyboard.current;
-            mouse = Mouse.current;
-
             boostLevelText.text = boostLevel.ToString();
 
             pointerTransform.Rotate(Vector3.back * Time.deltaTime * (pointerSpeed + boostLevel * pointerSpeedIncrease));
             pointerRotation -= Time.deltaTime * (pointerSpeed + boostLevel * pointerSpeedIncrease);
 
-            if (mouse.leftButton.wasPressedThisFrame)
+            if ((Mouse.current.leftButton.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame) && frameWhenMiniGameStarted != Time.frameCount)
             {
-                if (math.abs(pointerRotation - targetZoneRotation) <= targetZoneTransform.rect.height / 2)
+                if (math.abs(pointerRotation - targetZoneRotation) <= 23)
                 {
                     boostLevel++;
-                    targetZoneTransform.Rotate(Vector3.back * 90);
-                    targetZoneRotation -= 90;
+                    audioSource.PlayOneShot(tones[boostLevel - 1]);
+
+                    if (boostLevel == 11)
+                    {
+                        boostLevelText.text = "11";
+                        gameManager.EndMiniGame(boostLevel);
+                    }
+                    else
+                    {
+                        targetZoneTransform.Rotate(Vector3.back * 90);
+                        targetZoneRotation -= 90;
+                    }
                 }
                 else
                 {
@@ -60,7 +68,7 @@ public class MiniGameManager : MonoBehaviour
             }
 
             // Check if the pointer is past the target
-            if (pointerRotation < targetZoneRotation - targetZoneTransform.rect.height)
+            if (pointerRotation < targetZoneRotation - 45)
             {
                 gameManager.EndMiniGame(boostLevel);
             }
@@ -76,9 +84,10 @@ public class MiniGameManager : MonoBehaviour
         pointerTransform.rotation = Quaternion.Euler(0, 0, 90);
         pointerRotation = 90;
         targetZoneRotation = 0;
+        frameWhenMiniGameStarted = Time.frameCount;
     }
 
-    public IEnumerator EndMiniGame()
+    public IEnumerator FadeOut()
     {
         while (material.color.a > 0)
         {

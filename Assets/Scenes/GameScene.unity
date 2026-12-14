@@ -11802,7 +11802,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   speed: 2
   recoilStrength: {x: 7, y: 5}
-  raycastDistance: 0.48
+  raycastDistance: 0.6
   boostStrengthBase: 3
   boostStrengthIncrease: 0.7
   maxAmmo: 3
